@@ -1,0 +1,494 @@
+{
+  "info": {
+    "_postman_id": "a9c8e120-21b7-4e9d-9e22-3d92f7b11002",
+    "name": "Women Support & Awareness Portal API Tests",
+    "description": "Complete QA Postman test suite covering authentication, public visitor endpoints, search/filtering, admin CRUD, authorization guards, and schema validation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "TC-01 Admin login with correct credentials",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Returns JWT token and admin role', function () {",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+              "  pm.expect(json.admin.role).to.eql('admin');",
+              "  pm.expect(json.admin.password).to.be.undefined;",
+              "});",
+              "pm.environment.set('jwtToken', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "TC-02 Admin login with incorrect credentials",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Rejects invalid credentials without issuing token', function () {",
+              "  pm.expect(json.success).to.eql(false);",
+              "  pm.expect(json.token).to.be.undefined;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"WrongPassword999!\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "TC-03 Get all resources without login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Returns non-empty resource list', function () {",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data).to.be.an('array').that.is.not.empty;",
+              "});",
+              "if (json.data && json.data.length > 0) {",
+              "  pm.environment.set('resourceId', json.data[0]._id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/resources"
+      }
+    },
+    {
+      "name": "TC-04 Get one resource by valid ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Returns matching resource object', function () {",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data._id).to.eql(pm.environment.get('resourceId'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/resources/{{resourceId}}"
+      }
+    },
+    {
+      "name": "TC-05 Get resource using invalid ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Returns invalid ID error', function () {",
+              "  pm.expect(json.success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/resources/invalid-id-123"
+      }
+    },
+    {
+      "name": "TC-06 Create a resource with valid admin JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Creates resource and returns _id', function () {",
+              "  pm.expect(json.success).to.eql(true);",
+              "  pm.expect(json.data.title).to.eql('District Legal Aid Desk');",
+              "});",
+              "pm.environment.set('createdResourceId', json.data._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"District Legal Aid Desk\",\n  \"category\": \"Support Organizations\",\n  \"description\": \"Provides free legal advice and representation for women at the district court complex.\",\n  \"contactNumber\": \"15100\",\n  \"websiteLink\": \"https://nalsa.gov.in/\"\n}"
+        },
+        "url": "{{baseUrl}}/api/resources"
+      }
+    },
+    {
+      "name": "TC-07 Create a resource without JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Unauthorized Entry\",\n  \"category\": \"Helplines\",\n  \"description\": \"Should be rejected because no JWT authorization token is provided.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/resources"
+      }
+    },
+    {
+      "name": "TC-08 Update a resource with valid JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Updates resource title', function () {",
+              "  pm.expect(json.data.title).to.eql('District Legal Aid Desk (Updated)');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"District Legal Aid Desk (Updated)\",\n  \"category\": \"Support Organizations\",\n  \"description\": \"Updated entry providing free legal advice and panel advocate representation for women.\",\n  \"contactNumber\": \"15100\",\n  \"websiteLink\": \"https://nalsa.gov.in/\"\n}"
+        },
+        "url": "{{baseUrl}}/api/resources/{{createdResourceId}}"
+      }
+    },
+    {
+      "name": "TC-09 Update a resource without JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Unauthorized Update\",\n  \"category\": \"Helplines\",\n  \"description\": \"Attempted update without a valid JWT authorization header.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/resources/{{createdResourceId}}"
+      }
+    },
+    {
+      "name": "TC-11 Delete a resource without JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/resources/{{createdResourceId}}"
+      }
+    },
+    {
+      "name": "TC-10 Delete a resource with valid JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Confirms deletion', function () {",
+              "  pm.expect(json.success).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+        "url": "{{baseUrl}}/api/resources/{{createdResourceId}}"
+      }
+    },
+    {
+      "name": "TC-12 Search resources by title",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Returns matching title results', function () {",
+              "  pm.expect(json.data.length).to.be.above(0);",
+              "  pm.expect(json.data[0].title.toLowerCase()).to.include('matru');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/resources?search=Matru"
+      }
+    },
+    {
+      "name": "TC-13 Search resources by description",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Matches description keyword', function () {",
+              "  pm.expect(json.data.length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/resources?search=Internal%20Committees"
+      }
+    },
+    {
+      "name": "TC-14 Filter resources by category",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Every returned resource belongs to Helplines', function () {",
+              "  pm.expect(json.data.length).to.be.above(0);",
+              "  json.data.forEach(item => pm.expect(item.category).to.eql('Helplines'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/resources?category=Helplines"
+      }
+    },
+    {
+      "name": "TC-15 Submit empty resource payload",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{baseUrl}}/api/resources"
+      }
+    },
+    {
+      "name": "TC-16 Submit invalid website URL",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Mentions invalid URL', function () {",
+              "  pm.expect(json.message.toLowerCase()).to.include('url');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Invalid URL Test\",\n  \"category\": \"Helplines\",\n  \"description\": \"Testing server validation for malformed external URLs.\",\n  \"websiteLink\": \"javascript:alert(1)\"\n}"
+        },
+        "url": "{{baseUrl}}/api/resources"
+      }
+    },
+    {
+      "name": "TC-17 Submit description shorter than 20 characters",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Mentions 20 characters requirement', function () {",
+              "  pm.expect(json.message).to.include('20');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Short Description Test\",\n  \"category\": \"Helplines\",\n  \"description\": \"Too short\"\n}"
+        },
+        "url": "{{baseUrl}}/api/resources"
+      }
+    },
+    {
+      "name": "TC-18 Verify protected /api/auth/me without token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401 when unauthenticated', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/me"
+      }
+    }
+  ]
+}
