@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: e4a3f5e2-2be1-4118-88ee-4e8fda9d2ade
+
+localResources:
+  collections:
+    - ../server/postman/Women_Support_Portal.postman_collection.json
+  environments:
+    - ../server/postman/Women_Support_Portal.postman_environment.json
