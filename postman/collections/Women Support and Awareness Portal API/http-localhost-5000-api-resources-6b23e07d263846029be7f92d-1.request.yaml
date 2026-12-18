@@ -1,0 +1,10 @@
+$kind: http-request
+name: http://localhost:5000/api/resources/6b23e07d263846029be7f92d
+description: ""
+url: http://localhost:5000/api/resources/6b23e07d263846029be7f92d
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0d1j}}"
+order: 6000

@@ -1,0 +1,17 @@
+$kind: http-request
+name: http://localhost:5000/api/resources
+description: ""
+url: http://localhost:5000/api/resources
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"title\": \"Unauthorized Test Resource\",\r
+
+    \  \"category\": \"Women's Rights\",\r
+
+    \  \"description\": \"This resource is being used to test whether unauthorized users can add records.\"\r
+
+    }"
+order: 8000

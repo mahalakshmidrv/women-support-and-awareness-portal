@@ -1,0 +1,25 @@
+$kind: http-request
+name: http://localhost:5000/api/resources
+description: ""
+url: http://localhost:5000/api/resources
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"title\": \"National Women's Helpline\",\r
+
+    \  \"category\": \"Helplines\",\r
+
+    \  \"description\": \"Provides support and assistance to women facing violence, harassment, or other emergencies.\",\r
+
+    \  \"contactNumber\": \"181\",\r
+
+    \  \"websiteLink\": \"https://wcd.gov.in/\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0d1j}}"
+order: 4000
