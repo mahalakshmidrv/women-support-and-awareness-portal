@@ -196,7 +196,7 @@ function installInMemoryAdapter() {
   };
 }
 
-const useRealMongo = Boolean(process.env.MONGO_URI);
+const useRealMongo = process.env.USE_REAL_MONGO === 'true' && Boolean(process.env.MONGO_URI);
 let server;
 let baseUrl;
 let adminToken;

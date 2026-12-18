@@ -15,11 +15,19 @@ function normalizeOrigin(origin) {
   return origin.trim().replace(/\/+$/, '');
 }
 
-// Parse comma-separated allowed frontend origins from environment (supports multiple origins)
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+// Parse comma-separated allowed frontend origins from environment and include
+// the deployed Render frontend and local Vite dev origin by default.
+const defaultAllowedOrigins = [
+  'http://localhost:5173',
+  'https://women-support-portal-frontend.onrender.com',
+];
+
+const envAllowedOrigins = (process.env.CLIENT_ORIGIN || '')
   .split(',')
   .map(normalizeOrigin)
   .filter(Boolean);
+
+const allowedOrigins = Array.from(new Set([...defaultAllowedOrigins, ...envAllowedOrigins]));
 
 app.use(
   cors({
@@ -36,8 +44,9 @@ app.use(
       corsError.statusCode = 403;
       return callback(corsError);
     },
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    optionsSuccessStatus: 204,
   })
 );
 

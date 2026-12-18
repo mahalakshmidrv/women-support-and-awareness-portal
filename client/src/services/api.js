@@ -1,4 +1,17 @@
-const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+const PRODUCTION_API_URL = 'https://women-support-and-awareness-portal.onrender.com/api';
+
+function resolveApiBaseUrl() {
+  const configured = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+  if (!configured) {
+    return import.meta.env.PROD ? PRODUCTION_API_URL : '/api';
+  }
+  if (/^https?:\/\//i.test(configured) && !configured.endsWith('/api')) {
+    return `${configured}/api`;
+  }
+  return configured;
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 const TOKEN_STORAGE_KEY = 'samata_admin_token';
 
 export class ApiError extends Error {
@@ -23,10 +36,11 @@ export function setStoredToken(token) {
 }
 
 async function request(path, options = {}) {
-  const token = getStoredToken();
+  const { skipAuth = false, headers: customHeaders = {}, ...fetchOptions } = options;
+  const token = skipAuth ? null : getStoredToken();
   const headers = {
     'Content-Type': 'application/json',
-    ...(options.headers || {}),
+    ...customHeaders,
   };
 
   if (token) {
@@ -36,7 +50,7 @@ async function request(path, options = {}) {
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
+      ...fetchOptions,
       headers,
     });
   } catch {
@@ -57,6 +71,9 @@ async function request(path, options = {}) {
   const payload = await response.json();
 
   if (!response.ok) {
+    if (response.status === 401 && !skipAuth) {
+      setStoredToken(null);
+    }
     const message = payload?.message || payload?.error || `Request failed (${response.status}).`;
     throw new ApiError(message, { status: response.status });
   }
@@ -87,16 +104,19 @@ export async function fetchResourceById(id) {
 export async function loginAdmin(credentials) {
   const payload = await request('/auth/login', {
     method: 'POST',
+    skipAuth: true,
     body: JSON.stringify(credentials),
   });
 
-  if (payload?.token) {
-    setStoredToken(payload.token);
+  if (!payload?.token) {
+    throw new ApiError('Authentication response did not include an access token.', { status: 500 });
   }
 
+  setStoredToken(payload.token);
+
   return {
-    token: payload?.token,
-    admin: payload?.admin,
+    token: payload.token,
+    admin: payload.admin,
   };
 }
 

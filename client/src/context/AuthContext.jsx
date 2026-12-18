@@ -27,9 +27,23 @@ export function AuthProvider({ children }) {
         if (active) {
           setAdmin(verifiedAdmin);
         }
-      } catch {
+      } catch (err) {
+        if (err?.isNetworkError) {
+          // Retry once in case Render free tier is waking up from idle spin-down
+          try {
+            const retriedAdmin = await verifyAdminSession();
+            if (active) {
+              setAdmin(retriedAdmin);
+            }
+            return;
+          } catch {
+            // Fall through to unauthenticated state without discarding token on offline hiccup
+          }
+        }
         if (active) {
-          setStoredToken(null);
+          if (err?.status === 401 || err?.status === 403) {
+            setStoredToken(null);
+          }
           setAdmin(null);
         }
       } finally {
