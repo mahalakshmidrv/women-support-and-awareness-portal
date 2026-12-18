@@ -20,6 +20,7 @@ function normalizeOrigin(origin) {
 const defaultAllowedOrigins = [
   'http://localhost:5173',
   'https://women-support-portal-frontend.onrender.com',
+  'https://women-support-and-awareness-portal-1.onrender.com',
 ];
 
 const envAllowedOrigins = (process.env.CLIENT_ORIGIN || '')
